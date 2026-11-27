@@ -157,6 +157,11 @@ chmod 755 "$tmp_run"
 mv -f "$tmp_run" "$VM_BACKUP_BIN_DIR/vm-backup-run.sh"
 
 # --- systemd unit pair ---
+# A systemd service has no HOME, so restic can't find its default cache
+# directory and runs uncached, re-fetching the repository index and
+# snapshot metadata from Wasabi on every run. CacheDirectory= makes systemd
+# create /var/cache/restic (root-only), and RESTIC_CACHE_DIR points restic
+# at it.
 cat > "$SYSTEMD_UNIT_DIR/vm-backup.service" <<SERVICE
 [Unit]
 Description=vm-backup restic backup
@@ -164,6 +169,9 @@ Description=vm-backup restic backup
 [Service]
 Type=oneshot
 EnvironmentFile=${VM_BACKUP_ETC}/env
+CacheDirectory=restic
+CacheDirectoryMode=0700
+Environment=RESTIC_CACHE_DIR=/var/cache/restic
 ExecStart=${VM_BACKUP_BIN_DIR}/vm-backup-run.sh
 SERVICE
 
